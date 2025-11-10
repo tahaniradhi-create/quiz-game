@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+  <meta charset="UTF-8">
+  <title>مسابقة من القائل؟</title>
+  <style>
+    body {
+      font-family: 'Arial', sans-serif;
+      background-color: #fdf6ec;
+      text-align: center;
+      direction: rtl;
+      padding: 20px;
+    }
+    .quiz-container {
+      background-color: #fff;
+      border-radius: 10px;
+      padding: 30px;
+      max-width: 600px;
+      margin: auto;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    }
+    h1 {
+      color: #8b4513;
+    }
+    .question {
+      font-size: 20px;
+      margin-bottom: 20px;
+    }
+    .options button {
+      display: block;
+      width: 100%;
+      margin: 10px 0;
+      padding: 10px;
+      font-size: 18px;
+      background-color: #f0e6d2;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    .options button:hover {
+      background-color: #e0d4b8;
+    }
+    .result {
+      font-size: 22px;
+      margin-top: 20px;
+      color: green;
+    }
+    .timer {
+      font-size: 18px;
+      color: #b22222;
+      margin-bottom: 10px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="quiz-container">
+  <h1>🎤 مسابقة من القائل؟</h1>
+  <div class="timer" id="timer">⏳ الوقت المتبقي: 10 ثوانٍ</div>
+  <div class="question" id="question"></div>
+  <div class="options" id="options"></div>
+  <div class="result" id="result"></div>
+</div>
+
+<audio id="correctSound" src="correct.mp3"></audio>
+<audio id="wrongSound" src="wrong.mp3"></audio>
+
+<script>
+  const questions = [
+    {
+      verse: "إذا غامرتَ في شرفٍ مرومِ<br>فلا تقنعْ بما دونَ النجومِ",
+      options: ["المتنبي", "أبو تمام", "إيليا أبو ماضي"],
+      answer: "المتنبي"
+    },
+    {
+      verse: "العينُ تُبدي الذي في نفسِ صاحبِها<br>من الشناءةِ أو ودٍ إذا كانا",
+      options: ["الفرزدق", "زهير بن أبي سلمى", "الشافعي"],
+      answer: "الشافعي"
+    },
+    {
+      verse: "بلادي وإن جارت عليّ عزيزةٌ<br>وأهلي وإن ضنّوا عليّ كرامُ",
+      options: ["أحمد شوقي", "إيليا أبو ماضي", "الشريف الرضي"],
+      answer: "الشريف الرضي"
+    },
+    {
+      verse: "وما نيلُ المطالبِ بالتمني<br>ولكن تؤخذُ الدنيا غلابا",
+      options: ["أحمد شوقي", "حافظ إبراهيم", "أبو القاسم الشابي"],
+      answer: "أحمد شوقي"
+    },
+    {
+      verse: "إذا أنت أكرمت الكريمَ ملكتهُ<br>وإن أنت أكرمت اللئيمَ تمرّدا",
+      options: ["إيليا أبو ماضي", "المتنبي", "أبو فراس الحمداني"],
+      answer: "المتنبي"
+    },
+    {
+      verse: "أنا الذي نظر الأعمى إلى أدبي<br>وأسمعت كلماتي من به صممُ",
+      options: ["المتنبي", "جرير", "بشار بن برد"],
+      answer: "المتنبي"
+    },
+    {
+      verse: "إذا المرءُ لم يدنسْ من اللؤمِ عرضهُ<br>فكلُّ رداءٍ يرتديهِ جميلُ",
+      options: ["زهير بن أبي سلمى", "عنترة بن شداد", "طرفة بن العبد"],
+      answer: "عنترة بن شداد"
+    },
+    {
+      verse: "دع الأيام تفعل ما تشاء<br>وطب نفسًا إذا حكم القضاء",
+      options: ["الإمام الشافعي", "إيليا أبو ماضي", "أحمد شوقي"],
+      answer: "الإمام الشافعي"
+    },
+    {
+      verse: "قد يُنعمُ اللهُ بالبلوى وإن عظمتْ<br>ويبتلي اللهُ بعضَ القومِ بالنعمِ",
+      options: ["المتنبي", "أبو العلاء المعري", "إيليا أبو ماضي"],
+      answer: "المتنبي"
+    },
+    {
+      verse: "وكم من عائبٍ قولًا صحيحًا<br>وآفتهُ من الفهمِ السقيمِ",
+      options: ["الإمام الشافعي", "ابن الرومي", "أبو تمام"],
+      answer: "الإمام الشافعي"
+    }
+  ];
+
+  let current = 0;
+  let score = 0;
+  let timer;
+  let timeLeft = 10;
+
+  const correctSound = document.getElementById("correctSound");
+  const wrongSound = document.getElementById("wrongSound");
+
+  function startTimer() {
+    timeLeft = 10;
+    document.getElementById("timer").textContent = `⏳ الوقت المتبقي: ${timeLeft} ثوانٍ`;
+    timer = setInterval(() => {
+      timeLeft--;
+      document.getElementById("timer").textContent = `⏳ الوقت المتبقي: ${timeLeft} ثوانٍ`;
+      if (timeLeft === 0) {
+        clearInterval(timer);
+        checkAnswer(null); // انتهى الوقت
+      }
+    }, 1000);
+  }
+
+  function loadQuestion() {
+    const q = questions[current];
+    document.getElementById("question").innerHTML = q.verse;
+    const optionsDiv = document.getElementById("options");
+    optionsDiv.innerHTML = "";
+    q.options.forEach(option => {
+      const btn = document.createElement("button");
+      btn.textContent = option;
+      btn.onclick = () => checkAnswer(option);
+      optionsDiv.appendChild(btn);
+    });
+    document.getElementById("result").textContent = "";
+    startTimer();
+  }
+
+  function checkAnswer(selected) {
+    clearInterval(timer);
+    const resultDiv = document.getElementById("result");
+    const correct = questions[current].answer;
+
+    if (selected === correct) {
+      score++;
+      correctSound.play();
+      resultDiv.textContent = "✅ إجابة صحيحة!";
+    } else {
+      wrongSound.play();
+      resultDiv.textContent = selected === null ? "⏰ انتهى الوقت!" : "❌ إجابة خاطئة!";
+    }
+
+    current++;
+    if (current < questions.length) {
+      setTimeout(() => {
+        loadQuestion();
+      }, 1500);
+    } else {
+      setTimeout(() => {
+        document.getElementById("question").innerHTML = "انتهت المسابقة!";
+        document.getElementById("options").innerHTML = "";
+        document.getElementById("timer").textContent = "";
+        resultDiv.innerHTML = `🎉 نتيجتك: ${score} من ${questions.length}`;
+      }, 1500);
+    }
+  }
+
+  loadQuestion();
+</script>
+
+</body>
+</html>
